@@ -246,4 +246,22 @@ describe('MisReservas', () => {
     expect(verificarPago).not.toHaveBeenCalled();
     expect(pantalla.mensajeError()).toContain('Pagar ahora');
   });
+
+  it('las reservas de ferias que ya terminaron no se muestran', () => {
+    listar.mockReturnValue(of(pagina([reserva(1, 4), reserva(2, 5, 'Finalizado')])));
+    const fixture = crear();
+    const pantalla = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(pantalla.reservas().map((r) => r.idStand)).toEqual([1]);
+    expect(pantalla.total()).toBe(1);
+    expect(el.textContent).toContain('Stand 4');
+    expect(el.textContent).not.toContain('Stand 5');
+  });
+
+  it('en una feria que ya terminó no se puede cancelar la reserva', () => {
+    const pantalla = crear().componentInstance;
+
+    expect(pantalla.puedeCancelar(reserva(2, 5, 'Finalizado'))).toBe(false);
+  });
 });

@@ -120,8 +120,10 @@ export class MisReservas {
             this.cargar(pagina - 1);
             return;
           }
-          this.reservas.set(resultado.content);
-          this.total.set(resultado.totalElements);
+          // Las reservas de ferias que ya terminaron no se muestran
+          const vigentes = resultado.content.filter((s) => !this.feriaTerminada(s));
+          this.reservas.set(vigentes);
+          this.total.set(resultado.totalElements - (resultado.content.length - vigentes.length));
           this.pagina.set(resultado.number);
           this.totalPaginas.set(resultado.totalPages);
           this.cargando.set(false);
@@ -159,9 +161,18 @@ export class MisReservas {
     );
   }
 
-  // En una feria cancelada no se muestran acciones. Con la cancelación ya pedida, tampoco
+  // La feria ya pasó su fecha de fin (el backend manda estadoEvento = "Finalizado")
+  feriaTerminada(stand: Stand): boolean {
+    return stand.estadoEvento === 'Finalizado';
+  }
+
+  // En una feria cancelada o terminada no se muestran acciones. Con la cancelación ya pedida, tampoco
   puedeCancelar(stand: Stand): boolean {
-    return stand.estadoEvento !== 'Cancelado' && estadoPagoDe(stand) !== 'CANCELACION_SOLICITADA';
+    return (
+      stand.estadoEvento !== 'Cancelado' &&
+      !this.feriaTerminada(stand) &&
+      estadoPagoDe(stand) !== 'CANCELACION_SOLICITADA'
+    );
   }
 
   // POST /api/pagos/stand/{id}/preferencia y redirección a Mercado Pago
